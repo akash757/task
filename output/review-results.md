@@ -1,6 +1,6 @@
 # Support inbox draft review
 
-Processed 24 emails. Human review required for 13.
+Processed 24 emails. Human review required for 15.
 
 ## m01 — Where is my technician?
 - **Received:** 2026-12-11T08:02:00+05:30
@@ -35,7 +35,7 @@ Processed 24 emails. Human review required for 13.
 - **Category / priority:** service_status / medium
 - **Ticket:** SR-40130 (unassigned; match: yes)
 - **Conversation:** single message (emails: m04)
-- **Human review:** No
+- **Human review:** Yes — No appointment date is available; human confirmation needed
 - **Suggested reply:** Hello, The export lists this request as unassigned and has no visit date. Please have our team verify the latest status, as this export may not reflect current updates.
 
 ## m05 — Status of my service request
@@ -89,7 +89,7 @@ Processed 24 emails. Human review required for 13.
 - **Category / priority:** service_status / medium
 - **Ticket:** SR-40102 (awaiting_part; match: yes)
 - **Conversation:** single message (emails: m10)
-- **Human review:** No
+- **Human review:** Yes — No appointment date is available; human confirmation needed
 - **Suggested reply:** Hello, The export lists this request as awaiting a part; it does not provide a visit date. Please have our team verify the latest status, as this export may not reflect current updates.
 
 ## m11 — Burning smell from the microwave
@@ -135,7 +135,7 @@ Processed 24 emails. Human review required for 13.
 - **Ticket:** SR-40112 (scheduled; match: yes)
 - **Conversation:** SR-40112 (emails: m01, m07, m15)
 - **Human review:** Yes — Latest message in a repeated ticket conversation; review the full thread before replying
-- **Suggested reply:** Hello, we are sorry you have had to follow up about SR-40112. We understand your latest message: “Third mail. SR-40112. I took the day off for this. Very disappointed.” Our service team needs to verify the visit outcome and respond with an update. We cannot confirm a new appointment or resolution from the supplied export.
+- **Suggested reply:** Hello, we are sorry for the inconvenience. We understand you have followed up several times and shared: “Third mail. SR-40112. I took the day off for this. Very disappointed.” Our service team needs to confirm whether the technician is still expected within the scheduled window and provide an update. We cannot confirm a new appointment or resolution from the supplied export.
 
 ## m16 — Partnership
 - **Received:** 2026-12-11T12:48:00+05:30

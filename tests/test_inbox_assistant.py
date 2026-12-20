@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parents[1]))
-from src.inbox_assistant import appointment_has_ended, process_data, redact
+from src.inbox_assistant import appointment_has_ended, appointment_window_is_open, process_data, redact
 
 
 DATA_PATH = Path(__file__).parents[1] / "data" / "client-inbox.json"
@@ -24,10 +24,10 @@ class InboxAssistantTests(unittest.TestCase):
         self.assertFalse(by_email["m14"]["ticket_match"])
         self.assertTrue(by_email["m14"]["needs_human_review"])
 
-    def test_sensitive_values_are_not_in_draft_or_subject(self):
+    def test_sensitive_values_are_redacted_from_body_subject_and_reply(self):
         by_email = {result["email_id"]: result for result in process_data(self.data)}
         for item in (by_email["m03"], by_email["m08"]):
-            combined = item["subject"] + " " + item["suggested_reply"]
+            combined = item["subject"] + " " + item["customer_email"] + " " + item["suggested_reply"]
             self.assertNotIn("90000 11223", combined)
             self.assertNotIn("4521 8890 1234", combined)
         self.assertEqual(redact("Call +91 90000 11223"), "Call [redacted]")
@@ -48,6 +48,15 @@ class InboxAssistantTests(unittest.TestCase):
             {"visit_date": "2026-12-11", "slot": "morning"},
             {"received": "2026-12-11T14:00:00+05:30"},
         ))
+        self.assertTrue(appointment_window_is_open(ticket, {"received": "2026-12-11T12:22:00+05:30"}))
+
+    def test_unassigned_and_awaiting_part_are_escalated_without_confirming_date(self):
+        by_email = {result["email_id"]: result for result in process_data(self.data)}
+        for email_id in ("m04", "m10"):
+            item = by_email[email_id]
+            self.assertTrue(item["needs_human_review"])
+            self.assertIn("visit date", item["suggested_reply"])
+            self.assertNotIn("scheduled for", item["suggested_reply"])
 
     def test_actual_export_date_is_used_in_reply(self):
         data = json.loads(json.dumps(self.data))
@@ -61,6 +70,8 @@ class InboxAssistantTests(unittest.TestCase):
         self.assertEqual(latest["thread_email_ids"], ["m01", "m07", "m15"])
         self.assertTrue(latest["needs_human_review"])
         self.assertIn("I took the day off", latest["suggested_reply"])
+        self.assertIn("still expected within the scheduled window", latest["suggested_reply"])
+        self.assertNotIn("verify whether the visit took place", latest["suggested_reply"])
 
 
 if __name__ == "__main__":

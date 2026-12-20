@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime, time
 from pathlib import Path
 from typing import Any
 
@@ -132,6 +132,26 @@ def appointment_has_ended(ticket: dict[str, Any] | None, email: dict[str, Any]) 
     return received >= appointment_end
 
 
+def appointment_window_is_open(ticket: dict[str, Any] | None, email: dict[str, Any]) -> bool:
+    """Return true when a parseable scheduled slot contains the email timestamp."""
+    if not ticket or not ticket.get("visit_date") or not ticket.get("slot"):
+        return False
+    match = re.fullmatch(r"\s*(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})\s*", str(ticket["slot"]))
+    received_text = email.get("received")
+    if not match or not received_text:
+        return False
+    try:
+        received = datetime.fromisoformat(str(received_text))
+        if received.tzinfo is None:
+            return False
+        visit_day = date.fromisoformat(str(ticket["visit_date"]))
+        start = datetime.combine(visit_day, time.fromisoformat(match.group(1)), tzinfo=received.tzinfo)
+        end = datetime.combine(visit_day, time.fromisoformat(match.group(2)), tzinfo=received.tzinfo)
+    except (TypeError, ValueError):
+        return False
+    return start <= received < end
+
+
 def process_data(data: dict[str, Any]) -> list[dict[str, Any]]:
     inbox = data.get("inbox")
     tickets = data.get("open_tickets_export", {}).get("tickets")
@@ -149,6 +169,9 @@ def process_data(data: dict[str, Any]) -> list[dict[str, Any]]:
         ticket = by_id.get(ticket_id) if ticket_id else None
         category, priority, reason, review = classify(email)
         reply, draft_review, ticket_status = draft_reply(category, ticket, email, export_date)
+        if category == "service_status" and ticket and ticket.get("status") in {"unassigned", "awaiting_part"} and not ticket.get("visit_date"):
+            review = True
+            reason = "No appointment date is available; human confirmation needed"
         stale = appointment_has_ended(ticket, email)
         if category == "service_status" and ticket and stale:
             review = True
@@ -188,9 +211,17 @@ def process_data(data: dict[str, Any]) -> list[dict[str, Any]]:
         latest["review_reason"] = "Latest message in a repeated ticket conversation; review the full thread before replying"
         latest_context = re.sub(r"\s+", " ", str(originals[latest["email_id"]].get("body", ""))).strip()
         latest_context = redact(latest_context)
+        latest_ticket = by_id.get(ticket_id)
+        latest_email = originals[latest["email_id"]]
+        if appointment_window_is_open(latest_ticket, latest_email):
+            followup = "Our service team needs to confirm whether the technician is still expected within the scheduled window and provide an update."
+        elif appointment_has_ended(latest_ticket, latest_email):
+            followup = "Our service team needs to verify whether the visit took place and provide an update."
+        else:
+            followup = "Our service team needs to confirm the appointment status and provide an update."
         latest["suggested_reply"] = redact(
-            f"Hello, we are sorry you have had to follow up about {ticket_id}. We understand your latest message: “{latest_context}” "
-            "Our service team needs to verify the visit outcome and respond with an update. We cannot confirm a new appointment or resolution from the supplied export."
+            f"Hello, we are sorry for the inconvenience. We understand you have followed up several times and shared: “{latest_context}” "
+            f"{followup} We cannot confirm a new appointment or resolution from the supplied export."
         )
     return results
 

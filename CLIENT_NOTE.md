@@ -6,9 +6,9 @@ I built an initial support inbox assistant that processes all 24 emails from the
 
 ## What it does
 
-The application categorizes each email, assigns a priority, includes the relevant ticket status when a match exists, and drafts a suggested customer reply. It groups repeated messages by ticket ID and marks the latest message in a repeated conversation for review. Fifteen of the 24 messages are currently flagged for human review.
+The application categorizes each email, assigns a priority, includes the relevant ticket status when a match exists, and drafts a suggested customer reply. It groups repeated messages by ticket ID and normalized subject and marks the latest message in a repeated conversation for review. The latest reply acknowledges the customer's latest message and distinguishes an open appointment window from an ended visit slot. Unassigned and awaiting-part tickets with no visit date are flagged for human review. The current sample output flags 15 of 24 messages for human review.
 
-Drafts avoid unsupported promises. Ticket information is identified as export data and may need verification. Phone numbers and Aadhaar-like numbers are not copied into the review output.
+Drafts avoid unsupported promises. Ticket information is identified as export data and may need verification. Common Indian phone-number and Aadhaar-like number patterns are redacted from subjects, customer-message bodies, and suggested replies; this pattern-based filtering is not comprehensive personal-data detection.
 
 ## What I would do next
 
